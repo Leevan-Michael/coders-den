@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String        @id @default(uuid())
+  email                String        @unique
+  name                 String
+  password_hash        String?
+  auth_provider        String        @default("email")
+  email_verified       Boolean       @default(false)
+  daily_ai_used        Int           @default(0)
+  last_ai_reset_date   DateTime?
+  current_streak       Int           @default(0)
+  longest_streak       Int           @default(0)
+  last_submission_date DateTime?
+  onboarding_completed Boolean       @default(false)
+  created_at           DateTime      @default(now())
+
+  submissions   Submission[]
+  pattern_stats PatternStat[]
+  user_badges   UserBadge[]
+
+  @@map("users")
+}
+
+model Problem {
+  id                String      @id @default(uuid())
+  title             String
+  description       String
+  difficulty        String
+  pattern_tag       String
+  expected_approach String
+  hints             String      // JSON array of strings
+  examples          String      // JSON array of input/output
+  constraints       String      // JSON array of strings
+  sample_inputs     String      // JSON
+  sample_outputs    String      // JSON
+  hidden_test_cases String      // JSON
+  created_at        DateTime    @default(now())
+
+  submissions Submission[]
+
+  @@map("problems")
+}
+
+model Submission {
+  id              String   @id @default(uuid())
+  user_id         String
+  problem_id      String
+  reasoning_text  String
+  code_text       String
+  language        String
+  judge0_result   String     // JSON string or object
+  ai_breakdown    String     // full raw AI response
+  clarity_score   Float
+  pattern_score   Float
+  edge_case_score Float
+  logic_score     Float
+  total_score     Float
+  created_at      DateTime @default(now())
+
+  user    User    @relation(fields: [user_id], references: [id])
+  problem Problem @relation(fields: [problem_id], references: [id])
+
+  @@map("submissions")
+}
+
+model PatternStat {
+  id              String @id @default(uuid())
+  user_id         String
+  pattern_tag     String
+  total_attempts  Int
+  total_score_sum Float
+  average_score   Float
+
+  user User @relation(fields: [user_id], references: [id])
+
+  @@map("pattern_stats")
+}
+
+model UserBadge {
+  id         String   @id @default(uuid())
+  user_id    String
+  badge_type String
+  earned_at  DateTime @default(now())
+
+  user User @relation(fields: [user_id], references: [id])
+
+  @@map("user_badges")
+}
+
+model ApiTokenBudget {
+  id           Int      @id @default(autoincrement())
+  date         DateTime @unique
+  calls_made   Int      @default(0)
+  budget_limit Int      @default(200)
+  last_updated DateTime @updatedAt
+
+  @@map("api_token_budget")
+}
